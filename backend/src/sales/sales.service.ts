@@ -15,8 +15,9 @@ export class SalesService {
 
     const items = [...merged.entries()].map(([productId, quantity]) => ({ productId, quantity }));
     const customerName = dto.customerName?.trim() || 'Consumidor final';
+    const shippingAmount = Math.round((dto.shippingAmount ?? 0) * 100) / 100;
 
-    return this.repository.createSale(seller, customerName, items);
+    return this.repository.createSale(seller, customerName, shippingAmount, items);
   }
 
   list(): Promise<Sale[]> {

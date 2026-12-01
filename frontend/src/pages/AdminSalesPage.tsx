@@ -170,6 +170,20 @@ export function AdminSalesPage() {
                                   </li>
                                 ))}
                               </ul>
+                              <div className="sale-detail-breakdown">
+                                <div>
+                                  <span>Subtotal</span>
+                                  <span className="mono">{formatMoney(sale.subtotal)}</span>
+                                </div>
+                                <div>
+                                  <span>Despacho / flete</span>
+                                  <span className="mono">{formatMoney(sale.shippingAmount)}</span>
+                                </div>
+                                <div>
+                                  <span>IVA {sale.taxRate}%</span>
+                                  <span className="mono">{formatMoney(sale.taxAmount)}</span>
+                                </div>
+                              </div>
                               <div className="sale-detail-total">
                                 <span>Total de la venta</span>
                                 <strong>{formatMoney(sale.total)}</strong>

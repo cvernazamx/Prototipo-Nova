@@ -124,6 +124,7 @@ export const api = {
 
   registerSale(input: {
     customerName?: string;
+    shippingAmount?: number;
     items: Array<{ productId: string; quantity: number }>;
   }): Promise<Sale> {
     return request<Sale>('/sales', { method: 'POST', body: input });

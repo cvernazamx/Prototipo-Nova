@@ -24,13 +24,24 @@ CREATE TABLE IF NOT EXISTS products (
 );
 
 CREATE TABLE IF NOT EXISTS sales (
-  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id       uuid NOT NULL REFERENCES users(id),
-  customer_name text NOT NULL DEFAULT 'Consumidor final',
-  total         numeric(12, 2) NOT NULL CHECK (total >= 0),
-  status        text NOT NULL DEFAULT 'COMPLETADA',
-  created_at    timestamptz NOT NULL DEFAULT now()
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id         uuid NOT NULL REFERENCES users(id),
+  customer_name   text NOT NULL DEFAULT 'Consumidor final',
+  subtotal        numeric(12, 2) NOT NULL DEFAULT 0 CHECK (subtotal >= 0),
+  tax_rate        numeric(5, 2) NOT NULL DEFAULT 15.00 CHECK (tax_rate >= 0),
+  tax_amount      numeric(12, 2) NOT NULL DEFAULT 0 CHECK (tax_amount >= 0),
+  shipping_amount numeric(12, 2) NOT NULL DEFAULT 0 CHECK (shipping_amount >= 0),
+  total           numeric(12, 2) NOT NULL CHECK (total >= 0),
+  status          text NOT NULL DEFAULT 'COMPLETADA',
+  created_at      timestamptz NOT NULL DEFAULT now()
 );
+
+-- Migración para bases creadas con la versión anterior del prototipo.
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS subtotal numeric(12, 2) NOT NULL DEFAULT 0;
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS tax_rate numeric(5, 2) NOT NULL DEFAULT 15.00;
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS tax_amount numeric(12, 2) NOT NULL DEFAULT 0;
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS shipping_amount numeric(12, 2) NOT NULL DEFAULT 0;
+UPDATE sales SET subtotal = total WHERE subtotal = 0 AND tax_amount = 0 AND total > 0;
 
 CREATE TABLE IF NOT EXISTS sale_items (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),

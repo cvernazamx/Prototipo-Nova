@@ -111,11 +111,18 @@ describe('Comercial Nova - recorrido del prototipo (e2e)', () => {
       .set('Authorization', `Bearer ${operarioToken}`)
       .send({
         customerName: 'Cliente de prueba',
+        shippingAmount: 25,
         items: [{ productId: before.id, quantity: 2 }],
       })
       .expect(201);
 
-    expect(sale.body.total).toBe(1798);
+    expect(sale.body).toMatchObject({
+      subtotal: 1798,
+      shippingAmount: 25,
+      taxRate: 15,
+      taxAmount: 273.45,
+      total: 2096.45,
+    });
     expect(sale.body.items[0]).toMatchObject({ quantity: 2, unitPrice: 899, subtotal: 1798 });
 
     const after = await getProduct(PRODUCT_NOTEBOOK);
@@ -128,6 +135,24 @@ describe('Comercial Nova - recorrido del prototipo (e2e)', () => {
       .expect(200);
     expect(sales.body[0].id).toBe(sale.body.id);
     expect(sales.body[0].items[0].quantity).toBe(2);
+  });
+
+  it('VENTA SIN FLETE: el despacho es opcional y solo se aplica IVA a productos', async () => {
+    const product = await getProduct(PRODUCT_NOTEBOOK);
+
+    const sale = await api()
+      .post('/api/sales')
+      .set('Authorization', `Bearer ${operarioToken}`)
+      .send({ items: [{ productId: product.id, quantity: 1 }] })
+      .expect(201);
+
+    expect(sale.body).toMatchObject({
+      subtotal: 899,
+      shippingAmount: 0,
+      taxRate: 15,
+      taxAmount: 134.85,
+      total: 1033.85,
+    });
   });
 
   it('VENTA INVÁLIDA: rechaza por stock insuficiente sin tocar stock ni ventas', async () => {

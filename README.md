@@ -118,7 +118,7 @@ Ambos roles pueden cobrar desde **Mostrador**. El `ADMINISTRADOR` además consul
 | GET    | `/api/products/:id`  | autenticado                | Detalle de producto                              |
 | POST   | `/api/products`      | `ADMINISTRADOR`            | Crear producto                                   |
 | PATCH  | `/api/products/:id`  | `ADMINISTRADOR`            | Editar con `version` (optimistic locking)        |
-| POST   | `/api/sales`         | `ADMINISTRADOR`/`OPERARIO` | Registrar venta transaccional                    |
+| POST   | `/api/sales`         | `ADMINISTRADOR`/`OPERARIO` | Registrar venta (IVA 15% + flete opcional)       |
 | GET    | `/api/sales`         | `ADMINISTRADOR`            | Listar ventas con detalle y vendedor             |
 | GET    | `/api/health`        | público                    | Estado del servicio                              |
 
@@ -161,6 +161,16 @@ COMMIT;
 - Cualquier error hace `ROLLBACK`: no queda venta a medias ni stock descontado.
 - Los ítems duplicados del mismo producto se consolidan antes de entrar a la transacción.
 
+### IVA y despacho/flete
+
+- Los precios del catálogo son **netos** (sin IVA).
+- El IVA es del **15%** y se calcula sobre `subtotal de productos + despacho/flete`.
+- El **despacho/flete es manual y opcional**: se escribe en el POS, se guarda en
+  `sales.shipping_amount` y se suma al total solo cuando tiene valor (si el cliente retira en
+  tienda se deja en `0`).
+- La venta guarda `subtotal`, `tax_rate`, `tax_amount`, `shipping_amount` y `total` para que el
+  ticket y el historial muestren el desglose completo.
+
 ### Edición concurrente (optimistic locking)
 
 Cada producto tiene `version`. El cliente envía la versión que leyó:
@@ -185,8 +195,9 @@ npm run test:e2e
 ```
 
 Cubre: login por rol, venta válida, venta sin stock, conflicto de versión, restricción por rol y
-**20 ventas concurrentes por la última unidad**. Usa la base `comercial_nova_test`, que se crea y
-resetea automáticamente; no toca los datos de desarrollo.
+**20 ventas concurrentes por la última unidad**, además de una venta con flete y otra sin flete
+para validar el IVA 15%. Usa la base `comercial_nova_test`, que se crea y resetea automáticamente;
+no toca los datos de desarrollo.
 
 Evidencias completas, salida real y capturas: [`docs/PRUEBAS_PROTOTIPO.md`](docs/PRUEBAS_PROTOTIPO.md).
 
@@ -225,8 +236,9 @@ La SPA no tiene lógica de negocio privilegiada: todo pasa por la misma API REST
 
 ## 8. Alcance del prototipo
 
-Incluido: roles, login JWT, catálogo, precios/stock, venta transaccional, listado de ventas,
-optimistic locking, validaciones, pruebas e2e y UI responsive.
+Incluido: roles, login JWT, catálogo, precios/stock, venta transaccional, IVA 15%,
+despacho/flete opcional, listado de ventas, optimistic locking, validaciones, pruebas e2e y UI
+responsive.
 
 Fuera de alcance (siguiente iteración): refresh tokens, recuperación de contraseña, auditoría
-completa de movimientos, facturación electrónica, impuestos, pagos y despliegue con HTTPS.
+completa de movimientos, facturación electrónica, retenciones, pagos y despliegue con HTTPS.

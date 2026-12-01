@@ -36,6 +36,10 @@ export interface SaleItem {
 export interface Sale {
   id: string;
   customerName: string;
+  subtotal: number;
+  taxRate: number;
+  taxAmount: number;
+  shippingAmount: number;
   total: number;
   status: string;
   createdAt: string;

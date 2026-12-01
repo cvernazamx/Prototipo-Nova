@@ -4,9 +4,11 @@ import {
   ArrayMinSize,
   IsArray,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -30,6 +32,17 @@ export class CreateSaleDto {
   @IsString()
   @MaxLength(120)
   customerName?: string;
+
+  @ApiPropertyOptional({
+    example: 25,
+    description: 'Valor de despacho o flete. Forma parte de la base imponible del IVA.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100000)
+  shippingAmount?: number;
 
   @ApiProperty({ type: [SaleItemDto] })
   @IsArray()

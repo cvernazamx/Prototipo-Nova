@@ -155,7 +155,7 @@ export function AdminProductsPage() {
                 <tr>
                   <th>SKU</th>
                   <th>Producto</th>
-                  <th className="num">Precio</th>
+                  <th className="num">Precio neto</th>
                   <th>Stock</th>
                   <th>Versión</th>
                   <th>Estado</th>

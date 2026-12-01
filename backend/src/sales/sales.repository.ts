@@ -2,6 +2,8 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { AuthUser } from '../common/interfaces/auth-user.interface';
 import { DatabaseService } from '../database/database.service';
 
+const TAX_RATE = 15;
+
 interface LockedProductRow {
   id: string;
   name: string;
@@ -12,6 +14,10 @@ interface LockedProductRow {
 interface SaleRow {
   id: string;
   customer_name: string;
+  subtotal: string;
+  tax_rate: string;
+  tax_amount: string;
+  shipping_amount: string;
   total: string;
   status: string;
   created_at: Date;
@@ -35,6 +41,10 @@ export interface SaleItemInput {
 export interface Sale {
   id: string;
   customerName: string;
+  subtotal: number;
+  taxRate: number;
+  taxAmount: number;
+  shippingAmount: number;
   total: number;
   status: string;
   createdAt: Date;
@@ -55,6 +65,7 @@ export class SalesRepository {
   async createSale(
     seller: AuthUser,
     customerName: string,
+    shippingAmount: number,
     items: SaleItemInput[],
   ): Promise<Sale> {
     return this.db.withTransaction(async (client) => {
@@ -115,13 +126,26 @@ export class SalesRepository {
         };
       });
 
-      const totalCents = pricedItems.reduce((sum, item) => sum + item.subtotalCents, 0);
+      const subtotalCents = pricedItems.reduce((sum, item) => sum + item.subtotalCents, 0);
+      const shippingCents = Math.round(shippingAmount * 100);
+      const taxCents = Math.round(((subtotalCents + shippingCents) * TAX_RATE) / 100);
+      const totalCents = subtotalCents + shippingCents + taxCents;
 
       const saleResult = await client.query<{ id: string; created_at: Date }>(
-        `INSERT INTO sales (user_id, customer_name, total)
-         VALUES ($1, $2, $3)
+        `INSERT INTO sales (
+           user_id, customer_name, subtotal, tax_rate, tax_amount, shipping_amount, total
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING id, created_at`,
-        [seller.id, customerName, (totalCents / 100).toFixed(2)],
+        [
+          seller.id,
+          customerName,
+          (subtotalCents / 100).toFixed(2),
+          TAX_RATE,
+          (taxCents / 100).toFixed(2),
+          (shippingCents / 100).toFixed(2),
+          (totalCents / 100).toFixed(2),
+        ],
       );
       const saleId = saleResult.rows[0].id;
 
@@ -158,6 +182,10 @@ export class SalesRepository {
       return {
         id: saleId,
         customerName,
+        subtotal: Number((subtotalCents / 100).toFixed(2)),
+        taxRate: TAX_RATE,
+        taxAmount: Number((taxCents / 100).toFixed(2)),
+        shippingAmount: Number((shippingCents / 100).toFixed(2)),
         total: Number((totalCents / 100).toFixed(2)),
         status: 'COMPLETADA',
         createdAt: saleResult.rows[0].created_at,
@@ -175,7 +203,8 @@ export class SalesRepository {
 
   async findAll(): Promise<Sale[]> {
     const result = await this.db.query<SaleRow>(
-      `SELECT s.id, s.customer_name, s.total, s.status, s.created_at,
+      `SELECT s.id, s.customer_name, s.subtotal, s.tax_rate, s.tax_amount,
+              s.shipping_amount, s.total, s.status, s.created_at,
               u.id AS seller_id, u.username AS seller_username, u.full_name AS seller_full_name,
               COALESCE(
                 json_agg(
@@ -201,6 +230,10 @@ export class SalesRepository {
     return result.rows.map((row) => ({
       id: row.id,
       customerName: row.customer_name,
+      subtotal: Number(row.subtotal),
+      taxRate: Number(row.tax_rate),
+      taxAmount: Number(row.tax_amount),
+      shippingAmount: Number(row.shipping_amount),
       total: Number(row.total),
       status: row.status,
       createdAt: row.created_at,

@@ -28,6 +28,8 @@ const ADMIN_NAV = [
   { to: '/admin/ventas', label: 'Ventas' },
 ];
 
+const TAX_RATE = 15;
+
 export function PosPage() {
   const { session } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
@@ -37,6 +39,7 @@ export function PosPage() {
   const [onlyStock, setOnlyStock] = useState(false);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [customer, setCustomer] = useState('');
+  const [shipping, setShipping] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [saleError, setSaleError] = useState<ApiError | null>(null);
   const [lastSale, setLastSale] = useState<Sale | null>(null);
@@ -114,10 +117,13 @@ export function PosPage() {
   );
 
   const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const totalCents = lines.reduce(
+  const subtotalCents = lines.reduce(
     (sum, line) => sum + Math.round(line.product.price * 100) * line.quantity,
     0,
   );
+  const shippingCents = Math.max(0, Math.round((Number(shipping) || 0) * 100));
+  const taxCents = Math.round(((subtotalCents + shippingCents) * TAX_RATE) / 100);
+  const totalCents = subtotalCents + shippingCents + taxCents;
 
   const addToCart = (product: Product) => {
     if (product.stock <= 0) {
@@ -172,11 +178,13 @@ export function PosPage() {
     try {
       const sale = await api.registerSale({
         customerName: customer.trim() || undefined,
+        shippingAmount: shippingCents / 100,
         items: lines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
       });
       setLastSale(sale);
       setCart([]);
       setCustomer('');
+      setShipping('');
       await loadProducts();
     } catch (caught) {
       const error =
@@ -342,6 +350,20 @@ export function PosPage() {
                     Folio {lastSale.id.slice(0, 8).toUpperCase()} ·{' '}
                     {lastSale.items.reduce((sum, item) => sum + item.quantity, 0)} artículos
                   </p>
+                  <div className="success-breakdown">
+                    <div>
+                      <span>Subtotal</span>
+                      <span>{formatMoney(lastSale.subtotal)}</span>
+                    </div>
+                    <div>
+                      <span>Despacho / flete</span>
+                      <span>{formatMoney(lastSale.shippingAmount)}</span>
+                    </div>
+                    <div>
+                      <span>IVA {lastSale.taxRate}%</span>
+                      <span>{formatMoney(lastSale.taxAmount)}</span>
+                    </div>
+                  </div>
                   <p className="muted small">
                     Atendido por {lastSale.seller.fullName}. El stock ya está descontado.
                   </p>
@@ -367,6 +389,26 @@ export function PosPage() {
                       onChange={(event) => setCustomer(event.target.value)}
                       maxLength={120}
                     />
+                  </label>
+
+                  <label className="ticket-shipping">
+                    <span>Despacho / flete (opcional)</span>
+                    <div className="money-field">
+                      <span aria-hidden="true">$</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        inputMode="decimal"
+                        placeholder="0,00"
+                        value={shipping}
+                        onChange={(event) => setShipping(event.target.value)}
+                        aria-label="Valor de despacho o flete"
+                      />
+                    </div>
+                    <small className="ticket-shipping-hint">
+                      Déjalo en 0 si el cliente retira en tienda.
+                    </small>
                   </label>
 
                   <div className="ticket-items">
@@ -424,6 +466,18 @@ export function PosPage() {
                       <span>Artículos</span>
                       <strong>{itemCount}</strong>
                     </div>
+                    <div>
+                      <span>Subtotal</span>
+                      <strong>{formatMoney(subtotalCents / 100)}</strong>
+                    </div>
+                    <div>
+                      <span>Despacho / flete</span>
+                      <strong>{formatMoney(shippingCents / 100)}</strong>
+                    </div>
+                    <div>
+                      <span>IVA {TAX_RATE}%</span>
+                      <strong>{formatMoney(taxCents / 100)}</strong>
+                    </div>
                     <div className="ticket-total">
                       <span>Total</span>
                       <strong>{formatMoney(totalCents / 100)}</strong>
@@ -466,8 +520,9 @@ export function PosPage() {
                     )}
                   </button>
                   <p className="ticket-note">
-                    Una sola transacción verifica y descuenta el stock. Si no alcanza, no se
-                    registra nada.
+                    Precios sin IVA. IVA {TAX_RATE}% sobre productos + despacho. El flete es
+                    manual y opcional: se suma al total solo si tiene valor. Una sola transacción
+                    verifica y descuenta el stock; si no alcanza, no se registra nada.
                   </p>
                   <div className="barcode" aria-hidden="true" />
                 </>

@@ -53,7 +53,7 @@ Productos demo relevantes:
 | # | Caso                                        | Endpoint(s)                          | Resultado esperado                                  | Resultado |
 |---|---------------------------------------------|--------------------------------------|-----------------------------------------------------|-----------|
 | 1 | Login de ambos roles                        | `POST /api/auth/login`, `GET /api/auth/me` | JWT válido y rol correcto                     | ✅        |
-| 2 | Venta válida                                | `POST /api/sales`                    | 201, stock −2, versión +1, venta registrada         | ✅        |
+| 2 | Venta válida con y sin flete (2 pruebas)    | `POST /api/sales`                    | 201, stock −2, versión +1, IVA 15%, flete opcional  | ✅        |
 | 3 | Venta inválida por falta de stock           | `POST /api/sales`                    | 409 `STOCK_INSUFICIENTE`, stock y ventas intactos   | ✅        |
 | 4 | Conflicto por edición simultánea            | `PATCH /api/products/:id`            | 409 `CONFLICTO_DE_VERSION` con producto actual      | ✅        |
 | 5 | Restricción de acceso por rol               | `POST /api/products`, `GET /api/sales` | 403 para `OPERARIO`; 201 para `ADMINISTRADOR`     | ✅        |
@@ -69,17 +69,18 @@ Tablas vaciadas para un estado limpio.
 Datos demo listos: admin/admin123 (ADMINISTRADOR), operario/operario123 (OPERARIO) y 10 productos.
 PASS test/prototype.e2e-spec.ts
   Comercial Nova - recorrido del prototipo (e2e)
-    ✓ autentica a los dos roles con su perfil correcto (125 ms)
+    ✓ autentica a los dos roles con su perfil correcto (127 ms)
     ✓ VENTA VÁLIDA: descuenta stock, sube versión y registra la venta (22 ms)
-    ✓ VENTA INVÁLIDA: rechaza por stock insuficiente sin tocar stock ni ventas (19 ms)
-    ✓ CONFLICTO DE EDICIÓN: la segunda escritura con versión vieja recibe 409 (13 ms)
+    ✓ VENTA SIN FLETE: el despacho es opcional y solo se aplica IVA a productos (14 ms)
+    ✓ VENTA INVÁLIDA: rechaza por stock insuficiente sin tocar stock ni ventas (17 ms)
+    ✓ CONFLICTO DE EDICIÓN: la segunda escritura con versión vieja recibe 409 (14 ms)
     ✓ RESTRICCIÓN POR ROL: OPERARIO no crea productos ni consulta ventas (11 ms)
-    ✓ 20 VENDEDORES POR LA ÚLTIMA UNIDAD: solo una venta gana (48 ms)
+    ✓ 20 VENDEDORES POR LA ÚLTIMA UNIDAD: solo una venta gana (54 ms)
 
 Test Suites: 1 passed, 1 total
-Tests:       6 passed, 6 total
+Tests:       7 passed, 7 total
 Snapshots:   0 total
-Time:        1.012 s
+Time:        1.039 s
 Ran all test suites.
 ```
 
@@ -142,7 +143,11 @@ Content-Type: application/json
 {
   "id": "…",
   "customerName": "Cliente de prueba",
-  "total": 1798,
+  "subtotal": 1798,
+  "shippingAmount": 25,
+  "taxRate": 15,
+  "taxAmount": 273.45,
+  "total": 2096.45,
   "status": "COMPLETADA",
   "seller": { "fullName": "Luis Mera", "username": "operario" },
   "items": [
@@ -162,10 +167,18 @@ Content-Type: application/json
 | ---------------------------- | ----- | ------- |
 | Stock `NOVA-001`             | 12    | **10**  |
 | Versión `NOVA-001`           | 1     | **2**   |
+| Subtotal (2 × $899)          | —     | **$1.798,00** |
+| Despacho / flete             | —     | **$25,00** |
+| IVA 15% (sobre $1.823)       | —     | **$273,45** |
+| Total                        | —     | **$2.096,45** |
 | Venta visible en `GET /api/sales` | — | **Sí**, con 2 unidades |
 
 La venta y el descuento de stock ocurren en la misma transacción; la respuesta incluye el folio y
 el vendedor autenticado. El frontend muestra el ticket con estado `PAGADO` y el stock actualizado.
+
+El **despacho/flete es manual y opcional**: si el cliente retira en tienda se deja en `0` y el total
+es `$2.067,70` (subtotal + IVA de productos). La suite automatizada cubre ambas variantes:
+`VENTA VÁLIDA` con flete y `VENTA SIN FLETE` con `shippingAmount: 0`.
 
 ![Carrito con dos unidades y total](evidencias/02-pos-carrito.png)
 
@@ -340,7 +353,8 @@ cuando una venta incluye varios productos.
 1. **Login:** entrar con el botón “Entrar como operario”. El selector rápido evita escribir
    credenciales en la demo.
 2. **POS:** buscar por nombre/SKU, tocar tarjetas para agregar al ticket, ajustar cantidades con
-   `−`/`+`, escribir el cliente y pulsar **Registrar venta**.
+   `−`/`+`, escribir el cliente, ingresar manualmente el despacho/flete si aplica (opcional) y
+   pulsar **Registrar venta**. El ticket calcula subtotal + flete + IVA 15% y el total.
 3. **Éxito:** el ticket muestra folio, total y “el stock ya está descontado”; el catálogo refresca
    el stock y la versión.
 4. **Falta de stock:** el producto agotado aparece rayado y deshabilitado. Si el stock cambia
@@ -350,8 +364,9 @@ cuando una venta incluye varios productos.
 6. **Conflicto:** con el modal abierto, guardar el mismo producto desde otra sesión; al guardar se
    muestra el panel de conflicto y las dos alternativas de resolución.
 7. **Administración → Ventas:** totales del período, vendedor, cliente, artículos y detalle
-   expandible por folio. El botón **Nueva venta** y la pestaña **Mostrador** abren el POS para
-   cobrar; la pestaña Ventas funciona como historial.
+   expandible por folio, con desglose de subtotal, despacho/flete e IVA 15%. El botón
+   **Nueva venta** y la pestaña **Mostrador** abren el POS para cobrar; la pestaña Ventas funciona
+   como historial.
 8. **Rol:** abrir `/admin/productos` como operario redirige a `/pos`.
 
 ![Catálogo administrativo con versiones y stock](evidencias/05-admin-catalogo.png)
@@ -405,6 +420,8 @@ curl -s -X PATCH "$API/products/$PRODUCT" \
 - [x] Venta sin stock rechazada limpiamente, sin cambios en stock ni ventas.
 - [x] Edición simultánea detectada con `version` y manejada en la UI.
 - [x] Restricción de rol aplicada en el backend y reflejada en la UI.
+- [x] IVA 15% calculado sobre productos + despacho y visible en el ticket.
+- [x] Despacho/flete manual y opcional, sumado al total cuando tiene valor.
 - [x] 20 ventas concurrentes: exactamente una gana.
 - [x] Pruebas automatizadas ejecutables con `npm run test:e2e`.
 - [x] API documentada con Swagger y reutilizable por una app móvil.

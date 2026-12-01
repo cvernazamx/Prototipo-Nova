@@ -171,7 +171,7 @@ export function ProductFormModal({ product, onClose, onSaved }: Props) {
             />
           </label>
           <label className="field">
-            <span>Precio (USD)</span>
+            <span>Precio (USD sin IVA)</span>
             <input
               type="number"
               min="0"
