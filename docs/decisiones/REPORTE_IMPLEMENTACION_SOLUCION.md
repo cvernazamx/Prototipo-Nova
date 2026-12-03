@@ -1,4 +1,4 @@
-# Comercial Nova: Reporte de implementación de la propuesta de solución asistido por IA
+# Comercial Nova: Reporte de implementación de la solución propuesta asistido por IA
 
 ## 1. Resumen ejecutivo
 
@@ -50,11 +50,11 @@ Prioridad: **P0** = requisito previo para despliegue/seguridad operativa; **P1**
 
 | Área | Prioridad | Mejora concreta | Evidencia / criterio de aceptación |
 |---|---:|---|---|
-| Documentación | Hecho | Aceptar mediante ADR el uso de `pg`/SQL explícito y React/Vite; versionar el diagrama de arquitectura implementada. | [`ADR-001`](ADR-001-stack-implementado.md) registra estado aceptado, razones y consecuencias; [`arquitectura.puml`](arquitectura.puml) refleja la implementación actual y separa explícitamente el alcance futuro. |
+| Documentación | Hecho (P0) | Aceptar mediante ADR el uso de `pg`/SQL explícito y React/Vite; versionar el diagrama de arquitectura implementada. | [`ADR-001`](ADR-001-stack-implementado.md) registra estado aceptado, razones y consecuencias; [`arquitectura.puml`](arquitectura.puml) refleja la implementación actual y separa explícitamente el alcance futuro. |
 | Documentación | P1 | Versionar los entregables de diagnóstico, riesgos y MoSCoW, junto con trazabilidad requisito → módulo → prueba. | Cada requisito priorizado tiene estado, evidencia y prueba/validación asociada; cambios de alcance quedan identificados. |
-| Documentación | Hecho | Versionar el contrato OpenAPI y describir rutas, autenticación, modelos y errores principales. | [`openapi.yaml`](../openapi.yaml) se puede revisar y usar sin iniciar la API; debe mantenerse sincronizado con Swagger. |
-| Codificación | Implementado; falta validar en despliegue | Exigir `JWT_SECRET` de al menos 32 caracteres y rechazar los valores de ejemplo conocidos en producción. | Build y pruebas de configuración pasan; la inyección desde un gestor externo y la rotación real siguen pendientes del entorno productivo. |
-| Codificación | Implementado; suite e2e validada | Limitar setup/seed/reset a `NODE_ENV=development` o `test`; reset además requiere confirmación explícita y base con sufijo `_test`/`_dev`. | Los entornos ausentes, desconocidos o productivos se rechazan antes de conectar; e2e fija `NODE_ENV=test` y usa su URL aislada. |
+| Documentación | Hecho (P0) | Versionar el contrato OpenAPI y describir rutas, autenticación, modelos y errores principales. | [`openapi.yaml`](../openapi.yaml) se puede revisar y usar sin iniciar la API; debe mantenerse sincronizado con Swagger. |
+| Codificación | Implementado; falta validar en despliegue (P0) | Exigir `JWT_SECRET` de al menos 32 caracteres y rechazar los valores de ejemplo conocidos en producción. | Build y pruebas de configuración pasan; la inyección desde un gestor externo y la rotación real siguen pendientes del entorno productivo. |
+| Codificación | Implementado; suite e2e validada (P0) | Limitar setup/seed/reset a `NODE_ENV=development` o `test`; reset además requiere confirmación explícita y base con sufijo `_test`/`_dev`. | Los entornos ausentes, desconocidos o productivos se rechazan antes de conectar; e2e fija `NODE_ENV=test` y usa su URL aislada. |
 | Codificación | P1 | Ampliar casos para ítems duplicados del mismo producto, producto inexistente/inactivo, múltiples productos con stock parcial, validación de entradas y respuestas inesperadas. | Pruebas comprueban resultado HTTP y que ante cualquier fallo no se persistan venta ni descuentos parciales. |
 | Codificación | P1 | Añadir paginación/filtros para el historial en vez de depender de un límite fijo de 200 registros. | Contrato paginado y pruebas para límites, orden y navegación; sin regresiones en el POS. |
 | Comentarios | P2 | Mantener comentarios para decisiones de concurrencia, seguridad y reglas tributarias; evitar narrar instrucciones obvias. Documentar supuestos y enlaces a ADR/requisitos. | Un mantenedor puede identificar por qué se bloquean las filas, qué incluye la base del impuesto y qué invariantes protege cada control. |
@@ -188,4 +188,3 @@ Para el pipeline se hizo portable `e2e/test-e2e.mjs` para invocar npm en Windows
 6. Fusionar un PR aprobado a `main` o ejecutar manualmente **Actions → CI y GitHub Pages → Run workflow** seleccionando `main`. Confirmar que `build` y `deploy` terminen correctamente; abrir la URL informada por el entorno `github-pages` y revisar login demo, rutas hash y recarga directa. Si algo falla, conservar logs del workflow y corregir antes de anunciar el sitio.
 
 **Pendiente de verificación remota:** esos ajustes requieren acceso administrador y no se aplicaron desde esta sesión. No se afirma un despliegue público exitoso hasta que el workflow termine en GitHub y se verifiquen la URL publicada, rutas y recarga. Pages solo publica el frontend; NestJS/PostgreSQL y sus secretos siguen requiriendo alojamiento separado.
-

@@ -34,7 +34,7 @@ reutilizable por una futura app móvil.
 │       └── pages/           # login, POS, catálogo, ventas
 ├── docs/
 │   ├── PRUEBAS_PROTOTIPO.md # evidencias y recorrido de pruebas
-│   └── decisiones/          # decisiones de diseño y arquitectura de solución
+│   ├── decisiones/          # decisiones de diseño y arquitectura de solución
 │   └── evidencias/          # capturas de pantalla
 ├── docker-compose.yml       # PostgreSQL opcional vía Docker
 └── README.md
@@ -277,7 +277,7 @@ disponible en ejecución en `/api/docs`.
 
 ---
 
-## 7. Guion corto para la sustentación
+## 7. Pasos para sustentación del prototipo (modo demo)
 
 1. **Mostrador (operario):** iniciar sesión con acceso rápido, buscar, agregar, cobrar. Mostrar que
    el stock baja y la venta aparece en administración.
